@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>简历批量可视化 · 招聘组</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--line:#262d36;--txt:#e6edf3;--mut:#8b949e;--teal:#2dd4bf;--blue:#60a5fa;--amber:#fbbf24;--red:#f87171;--green:#34d399;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:18px 20px 60px}
+  h1{font-size:20px;margin:0 0 2px}
+  .sub{color:var(--mut);font-size:12px;margin-bottom:14px}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .drop{flex:1;min-width:260px;border:2px dashed #3a4551;border-radius:12px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+  .drop.hover{border-color:var(--teal);background:#12221f;color:var(--teal)}
+  textarea{width:100%;min-height:96px;background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.5 inherit;resize:vertical}
+  button{background:#1f2937;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+  button:hover{border-color:var(--teal);color:var(--teal)}
+  button.pri{background:var(--teal);color:#06201c;border-color:var(--teal);font-weight:600}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .kpi .n{font-size:22px;font-weight:700;color:var(--teal)}
+  .kpi .l{font-size:11px;color:var(--mut)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .chart h3,.sec h3{font-size:13px;margin:0 0 8px;color:var(--mut);font-weight:600;letter-spacing:.3px}
+  .bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
+  .bar .k{width:92px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .t{flex:1;background:#0d1117;border-radius:5px;overflow:hidden;height:16px}
+  .bar .t i{display:block;height:100%;background:linear-gradient(90deg,#1f6feb,#2dd4bf)}
+  .bar .v{width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--txt)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:11.5px;position:sticky;top:0;background:var(--panel)}
+  tr.cand{cursor:pointer}
+  tr.cand:hover{background:#121a24}
+  .score{font-weight:700}
+  .s-hi{color:var(--green)}.s-md{color:var(--amber)}.s-lo{color:var(--red)}
+  .pill{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;border:1px solid}
+  .pill.rec{color:var(--green);border-color:#1e4d3b;background:#0d2b20}
+  .pill.hold{color:var(--amber);border-color:#5a460f;background:#2a2207}
+  .pill.no{color:var(--red);border-color:#5c2626;background:#2b1010}
+  .tag{display:inline-block;background:#11202e;color:#7dd3fc;border-radius:6px;padding:0 6px;font-size:10.5px;margin:1px 3px 1px 0}
+  .tag.risk{background:#2b1616;color:#fca5a5}
+  .detail{display:none;background:#0c1219;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0 10px;font-size:12px}
+  .detail b{color:var(--teal)}
+  .insight{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .ibox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#0c1219}
+  .ibox h4{margin:0 0 6px;font-size:12.5px;color:var(--teal)}
+  .ibox ul{margin:0;padding-left:18px;font-size:12px;color:var(--txt)}
+  .muted{color:var(--mut)}
+  .small{font-size:11px}
+  input[type=file]{display:none}
+  .fb{font-size:11px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<h1>🧾 简历批量可视化</h1>
+<div class="sub">拖入同一批候选人的简历（PDF / TXT），自动提取字段 → 对比 → 同批优势分析 → 初筛评估。数据只在本机浏览器解析，不上传服务器。</div>
+
+<div class="row">
+  <div class="drop" id="drop">
+    <div style="font-size:16px">📎 拖入候选人简历（可多选）</div>
+    <div class="fb">支持 PDF、TXT；PDF 用 pdf.js 浏览器本地解析</div>
+    <input type="file" id="fileIn" multiple accept=".pdf,.txt">
+  </div>
+  <div class="panel" style="flex:1;min-width:280px">
+    <div class="small muted" style="margin-bottom:4px">目标岗位 JD（用于匹配打分；词条会被自动切分）：</div>
+    <textarea id="jd">游戏视频广告设计师 买量 视频 制作 Spine AE PS PR 剪辑 合成 特效 分镜 脚本 创意 CTR 转化 AI Midjourney Stable Diffusion 可灵 即梦 买量素材 休闲游戏 二合 三消 海外 3-5年 大专 本科</textarea>
+    <div class="row" style="margin-top:8px;gap:8px">
+      <button class="pri" id="btnParse">开始分析</button>
+      <button id="btnCsv">导出 CSV</button>
+      <button id="btnClear">清空</button>
+      <span class="small muted" id="fileStat" style="align-self:center"></span>
+    </div>
+  </div>
+</div>
+
+<div class="cards" id="kpis"></div>
+
+<div class="panel" id="insightPanel" style="display:none">
+  <div class="sec"><h3>🔍 同批候选人优势 / 短板</h3></div>
+  <div class="insight" id="insight"></div>
+</div>
+
+<div class="grid2" id="charts" style="display:none">
+  <div class="panel chart"><h3>🎓 学历分布</h3><div id="chEdu"></div></div>
+  <div class="panel chart"><h3>📆 经验年限分布</h3><div id="chExp"></div></div>
+  <div class="panel chart"><h3>💰 期望薪资分布</h3><div id="chPay"></div></div>
+  <div class="panel chart"><h3>🛠 技能 / 关键词 Top12</h3><div id="chSkills"></div></div>
+</div>
+
+<div class="panel" id="tablePanel" style="display:none;margin-top:14px">
+  <div class="sec"><h3>📋 候选人评估（点击行展开明细）</h3></div>
+  <table id="table"><thead><tr>
+    <th style="width:78px">姓名</th><th style="width:52px">年限</th><th style="width:60px">学历</th>
+    <th style="width:64px">期望薪资</th><th>意向岗位 / 优势标签</th><th style="width:58px">得分</th><th style="width:70px">初筛结论</th>
+  </tr></thead><tbody id="tbody"></tbody></table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+/* ---------- pdf.js worker ---------- */
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+}
+
+/* ---------- 解析引擎 ---------- */
+const SKILL_DICT = ['Spine','AE','After Effects','PR','Premiere','PS','Photoshop','C4D','Blender','Maya','Unity','Cocos','Laya','AIGC','Midjourney','Stable Diffusion','ComfyUI','SD','MJ','可灵','即梦','Runway','ChatGPT','GPT','DeepSeek','AI','原画','立绘','UI','动效','特效','买量','三消','二合','Merge','Puzzle','海外','出海','分镜','脚本','剪辑','合成','短视频','抖音','TikTok','数据','SQL','Python','测试','自动化','服务端','客户端','策划','运营','插画','3D','后期'];
+
+function parseResume(text, fileName){
+  const t = text.replace(/\r/g,'\n');
+  const flat = t.replace(/[ \t]+/g,' ');
+  // 姓名
+  let name = '';
+  if (fileName) {
+    let base = fileName.replace(/\.[a-zA-Z]+$/,'');
+    const afterBracket = base.split(/[】\]]/).pop() || '';
+    const m1 = afterBracket.match(/^\s*([\u4e00-\u9fa5]{2,4})/);
+    if (m1) name = m1[1];
+    if (!name) {
+      const m2 = base.match(/([\u4e00-\u9fa5]{2,4})\s*(?:简历|\d|\s)/);
+      if (m2) name = m2[1];
+    }
+  }
+  if (!name) { const m3 = flat.match(/^\s*([\u4e00-\u9fa5]{2,3})\s*(?:男|女|\||，|,)/m); if (m3) name = m3[1]; }
+  const phone = (flat.match(/1[3-9]\d{9}/)||[''])[0];
+  const email = (flat.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/)||[''])[0];
+  // 年限
+  let years = null;
+  let my = flat.match(/(\d{1,2})\s*年(?:以上)?(?:工作|相关|从业)?经验/); if (my) years = +my[1];
+  if (years === null) { my = flat.match(/工作年限[：: ]+(\d{1,2})/); if (my) years = +my[1]; }
+  if (years === null) { my = flat.match(/(\d{1,2})\s*年经验/); if (my) years = +my[1]; }
+  if (years === null) {
+    const ds = [...flat.matchAll(/(20\d{2})[.\-/年](\d{1,2})?\s*[-—~至]\s*(20\d{2}|至今|今)/g)];
+    if (ds.length) {
+      let start = 9999, end = 0;
+      for (const d of ds) { const s = +d[1]; let e = d[3]==='至今'? new Date().getFullYear() : +d[3]; start=Math.min(start,s); end=Math.max(end,e); }
+      if (start<end) years = end - start;
+    }
+  }
+  // 学历
+  let edu = '';
+  for (const [k,v] of [['博士','博士'],['硕士','硕士'],['研究生','硕士'],['本科','本科'],['大专','大专'],['专科','大专'],['高中','高中']]) {
+    if (flat.includes(k)) edu = v;
+    if (k==='博士' && flat.includes('博士')) break;
+  }
+  if (['硕士','博士'].includes(edu) && flat.includes('本科')) { /* keep highest */ }
+  // 期望薪资
+  let pay = '';
+  let mp = flat.match(/(?:期望薪资|期望月薪|薪资要求|期望)\s*[:：]?\s*(\d+\s*[-~—]\s*\d+\s*[kK]|\d+\s*[kK]\s*\+?)/);
+  if (!mp) mp = flat.match(/(\d+\s*[-~—]\s*\d+\s*[kK])/);
+  if (mp) pay = mp[1].replace(/\s+/g,'');
+  // 意向岗位
+  let intent = '';
+  let mi = flat.match(/(?:求职意向|意向岗位|应聘岗位|求职方向)\s*[:：]\s*([^\n|｜]{2,30})/);
+  if (mi) intent = mi[1].trim();
+  if (!intent && my && flat.match(/求职意向[：:]\s*([^\n|]+)/)) intent = flat.match(/求职意向[：:]\s*([^\n|]+)/)[1].trim();
+  // 文本里的岗位名（兜底：文件名里的岗位）
+  const roleGuess = intent || (fileName||'');
+  // 技能命中
+  const low = flat.toLowerCase();
+  const skills = SKILL_DICT.filter(k => low.includes(k.toLowerCase()));
+  // 公司经历段数（粗略：找“有限公司/公司/集团”）
+  const comps = (flat.match(/[\u4e00-\u9fa5A-Za-z]{2,20}(?:有限公司|股份有限公司|集团|公司)/g)||[]);
+  const uniqComps = [...new Set(comps)].filter(c=>!/(应聘|培训|学校|大学|学院)/.test(c));
+  return { name: name||'未知', phone, email, years, edu: edu||'—', pay: pay||'—', intent: intent||roleGuess, skills, compCount: uniqComps.length, text: t };
+}
+
+/* ---------- JD 词条 ---------- */
+function tokenizeJD(jd){
+  const raw = jd.split(/[\s,，。；;、\/|｜\n()（）\[\]]+/).filter(Boolean);
+  const out = new Set();
+  for (const w of raw) {
+    if (w.length < 2) continue;
+    out.add(w);
+    // 中文复合词拆成 2 字片段以提升召回
+    if (/^[\u4e00-\u9fa5]{4,}$/.test(w)) { for (let i=0;i<w.length-1;i++) out.add(w.slice(i,i+2)); }
+  }
+  return [...out];
+}
+
+/* ---------- 打分 ---------- */
+function scoreCandidate(c, jdTokens){
+  const low = c.text.toLowerCase();
+  const hits = jdTokens.filter(k => low.includes(k.toLowerCase()));
+  const jdTotal = Math.max(8, Math.min(30, jdTokens.length));
+  const skillScore = Math.min(1, hits.length / jdTotal) * 40;
+  let expScore;
+  const y = c.years;
+  if (y === null) expScore = 10;
+  else if (y >= 3 && y <= 5) expScore = 20;
+  else if (y > 5 && y <= 8) expScore = 14;
+  else if (y >= 2 && y < 3) expScore = 12;
+  else if (y > 8) expScore = 10;
+  else expScore = 5;
+  const eduScore = ({'博士':15,'硕士':14,'本科':12,'大专':8}[c.edu] ?? 4);
+  const stabScore = c.compCount <= 1 ? 10 : c.compCount === 2 ? 9 : c.compCount === 3 ? 6 : 4;
+  const aiHit = /(ai|midjourney|stable diffusion|comfyui|aigc|可灵|即梦|chatgpt|deepseek|gpt)/i.test(low);
+  const aiScore = aiHit ? 15 : 0;
+  const total = Math.round(skillScore + expScore + eduScore + stabScore + aiScore);
+  let verdict = total >= 80 ? '推荐' : total >= 60 ? '待定' : '不推荐';
+  const strengths = [];
+  if (hits.length >= 6) strengths.push('JD 词命中 '+hits.length+' 个');
+  if (aiHit) strengths.push('有 AI 工具经验');
+  if (y && y>=3 && y<=6) strengths.push(y+' 年经验对口');
+  if (['本科','硕士','博士'].includes(c.edu)) strengths.push(c.edu);
+  if (c.skills.length>=6) strengths.push('技能面广');
+  const risks = [];
+  if (y === null) risks.push('年限未写明');
+  else if (y < 2) risks.push('年限偏短');
+  else if (y > 8) risks.push('年限偏高（可能超岗）');
+  if (!aiHit) risks.push('未见 AI 工具');
+  if (!c.phone) risks.push('缺电话');
+  if (c.compCount >= 4) risks.push('跳槽偏多');
+  return { total: Math.min(100,total), verdict, hits, strengths: [...new Set(strengths)].slice(0,4), risks: risks.slice(0,3) };
+}
+
+/* ---------- 状态 ---------- */
+let FILES = [];       // {name, text}
+let ROWS = [];        // {cand, res}
+
+function setFileStat(){
+  document.getElementById('fileStat').textContent = FILES.length ? `已读取 ${FILES.length} 份简历` : '';
+}
+
+function readPdf(file){
+  return new Promise((resolve, reject)=>{
+    const fr = new FileReader();
+    fr.onload = async ()=>{
+      try{
+        const buf = fr.result;
+        const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+        let out = '';
+        for (let i=1;i<=pdf.numPages;i++){
+          const page = await pdf.getPage(i);
+          const tc = await page.getTextContent();
+          out += tc.items.map(it=>it.str).join(' ') + '\n';
+        }
+        resolve(out);
+      }catch(e){ reject(e); }
+    };
+    fr.onerror = reject;
+    fr.readAsArrayBuffer(file);
+  });
+}
+function readTxt(file){
+  return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=()=>resolve(fr.result); fr.onerror=reject; fr.readAsText(file,'utf-8'); });
+}
+
+async function addFiles(fileList){
+  for (const f of fileList){
+    if (FILES.some(x=>x.name===f.name)) continue;
+    try{
+      let text = '';
+      if (/\.pdf$/i.test(f.name)) text = await readPdf(f);
+      else if (/\.(txt|md)$/i.test(f.name)) text = await readTxt(f);
+      else continue;
+      FILES.push({name: f.name, text});
+    }catch(e){ console.warn('解析失败', f.name, e); }
+  }
+  setFileStat();
+  if (FILES.length) analyze();
+}
+
+/* ---------- 分析 + 渲染 ---------- */
+function analyze(){
+  if (!FILES.length) return;
+  const jdTokens = tokenizeJD(document.getElementById('jd').value || '');
+  ROWS = FILES.map(f=>{
+    const cand = parseResume(f.text, f.name);
+    const res = scoreCandidate(cand, jdTokens);
+    return {cand, res};
+  }).sort((a,b)=>b.res.total - a.res.total);
+  renderKpis(); renderInsight(jdTokens); renderCharts(); renderTable();
+}
+
+function renderKpis(){
+  const n = ROWS.length;
+  const avgScore = Math.round(ROWS.reduce((s,r)=>s+r.res.total,0)/n);
+  const rec = ROWS.filter(r=>r.res.verdict==='推荐').length;
+  const hold = ROWS.filter(r=>r.res.verdict==='待定').length;
+  const avgY = (()=>{ const ys=ROWS.map(r=>r.cand.years).filter(x=>typeof x==='number'); return ys.length? (ys.reduce((a,b)=>a+b,0)/ys.length).toFixed(1) : '—'; })();
+  const kpis = [['候选人数',n],['平均得分',avgScore],['推荐 / 待定 / 不推荐',`${rec} / ${hold} / ${n-rec-hold}`],['平均年限',avgY+' 年']];
+  document.getElementById('kpis').innerHTML = kpis.map(([l,v])=>`<div class="kpi"><div class="n">${v}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function bars(id, map, maxLabel){
+  const el = document.getElementById(id);
+  const arr = Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0, maxLabel||99);
+  const mx = Math.max(1, ...arr.map(x=>x[1]));
+  el.innerHTML = arr.map(([k,v])=>`<div class="bar"><span class="k" title="${esc(k)}">${esc(k)}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span class="v">${v}</span></div>`).join('') || '<div class="muted small">暂无数据</div>';
+}
+
+function renderCharts(){
+  document.getElementById('charts').style.display='';
+  const edu={}, exp={}, pay={}, sk={};
+  for (const r of ROWS){
+    edu[r.cand.edu]=(edu[r.cand.edu]||0)+1;
+    const y=r.cand.years;
+    const bk = y===null?'未知': y<3?'<3年': y<=5?'3-5年': y<=8?'5-8年':'>8年';
+    exp[bk]=(exp[bk]||0)+1;
+    const p=r.cand.pay;
+    pay[p]=(pay[p]||0)+1;
+    for (const s of r.cand.skills) sk[s]=(sk[s]||0)+1;
+  }
+  bars('chEdu', edu); bars('chExp', exp); bars('chPay', pay, 10); bars('chSkills', sk, 12);
+}
+
+function renderTable(){
+  document.getElementById('tablePanel').style.display='';
+  const tb = document.getElementById('tbody');
+  tb.innerHTML = ROWS.map((r,i)=>{
+    const c=r.cand, s=r.res;
+    const cls = s.total>=80?'s-hi':s.total>=60?'s-md':'s-lo';
+    const vcls = s.verdict==='推荐'?'rec':s.verdict==='待定'?'hold':'no';
+    const tags = s.strengths.map(x=>`<span class="tag">${esc(x)}</span>`).join('') + s.risks.map(x=>`<span class="tag risk">${esc(x)}</span>`).join('');
+    return `<tr class="cand" onclick="toggleDetail(${i})">
+      <td>${esc(c.name)}</td><td>${c.years??'—'}</td><td>${esc(c.edu)}</td><td>${esc(c.pay)}</td>
+      <td>${esc(String(c.intent).slice(0,26))} ${tags}</td>
+      <td class="score ${cls}">${s.total}</td>
+      <td><span class="pill ${vcls}">${s.verdict}</span></td></tr>
+      <tr id="d${i}" class="detail"><td colspan="7">
+        <div><b>电话</b> ${esc(c.phone||'—')} &nbsp; <b>邮箱</b> ${esc(c.email||'—')} &nbsp; <b>技能</b> ${c.skills.map(esc).join(' / ')||'—'}</div>
+        <div style="margin-top:5px"><b>JD 命中</b>：${s.hits.slice(0,20).map(esc).join('、')||'—'}</div>
+        <div style="margin-top:5px"><b>优势</b>：${s.strengths.join('；')||'—'}</div>
+        <div style="margin-top:5px"><b>风险</b>：${s.risks.join('；')||'—'}</div>
+      </td></tr>`;
+  }).join('');
+}
+
+function toggleDetail(i){ const el=document.getElementById('d'+i); if(el) el.style.display = el.style.display==='table-row'?'none':'table-row'; }
+
+function renderInsight(jdTokens){
+  const panel=document.getElementById('insightPanel'); panel.style.display='';
+  const n=ROWS.length;
+  // 同批高频技能
+  const sk={};
+  for (const r of ROWS) for (const s of r.cand.skills) sk[s]=(sk[s]||0)+1;
+  const top = Object.entries(sk).sort((a,b)=>b[1]-a[1]).slice(0,6).filter(x=>x[1]>=Math.max(2,Math.ceil(n*0.3)));
+  // JD 覆盖
+  const jdHit={};
+  for (const k of jdTokens){ let c=0; for (const r of ROWS) if (r.cand.text.toLowerCase().includes(k.toLowerCase())) c++; if(c>0) jdHit[k]=c; }
+  const jdCover = Object.entries(jdHit).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const jdMiss = jdTokens.filter(k=>!jdHit[k]).slice(0,8);
+  const aiCount = ROWS.filter(r=>/(ai|midjourney|stable diffusion|comfyui|aigc|可灵|即梦)/i.test(r.cand.text)).length;
+  const recs = ROWS.filter(r=>r.res.verdict==='推荐');
+  document.getElementById('insight').innerHTML = `
+    <div class="ibox"><h4>✅ 同批共同优势</h4><ul>${top.map(([k,v])=>`<li>${esc(k)}：${v}/${n} 人会</li>`).join('')||'<li class="muted">暂无高频共性</li>'}</ul>
+      <div class="small muted" style="margin-top:6px">AI 工具覆盖率：${aiCount}/${n}（${n?Math.round(aiCount/n*100):0}%）</div></div>
+    <div class="ibox"><h4>🎯 JD 高频命中</h4><ul>${jdCover.map(([k,v])=>`<li>${esc(k)}：${v}/${n}</li>`).join('')||'<li class="muted">—</li>'}</ul></div>
+    <div class="ibox"><h4>⚠️ 同批普遍缺的</h4><ul>${jdMiss.map(k=>`<li>${esc(k)}</li>`).join('')||'<li class="muted">JD 词全部有覆盖</li>'}</ul></div>
+    <div class="ibox"><h4>🏅 推荐优先面</h4><ul>${recs.slice(0,5).map(r=>`<li>${esc(r.cand.name)}（${r.res.total} 分）</li>`).join('')||'<li class="muted">本批暂无 80+ 推荐</li>'}</ul></div>`;
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+/* ---------- CSV ---------- */
+function exportCsv(){
+  if (!ROWS.length) return alert('先分析简历');
+  const head=['姓名','年限','学历','期望薪资','意向岗位','得分','结论','优势','风险','电话','邮箱','技能'];
+  const lines=[head.join(',')];
+  for (const r of ROWS){
+    const row=[r.cand.name, r.cand.years??'', r.cand.edu, r.cand.pay, r.cand.intent, r.res.total, r.res.verdict, r.res.strengths.join('；'), r.res.risks.join('；'), r.cand.phone, r.cand.email, r.cand.skills.join(' ')];
+    lines.push(row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','));
+  }
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`简历批量评估_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+/* ---------- 事件 ---------- */
+const drop=document.getElementById('drop'), fileIn=document.getElementById('fileIn');
+drop.onclick=()=>fileIn.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};
+drop.ondragleave=()=>drop.classList.remove('hover');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');addFiles(e.dataTransfer.files)};
+fileIn.onchange=e=>{addFiles(e.target.files); fileIn.value='';};
+document.getElementById('btnParse').onclick=()=>analyze();
+document.getElementById('btnCsv').onclick=exportCsv;
+document.getElementById('btnClear').onclick=()=>{FILES=[];ROWS=[];setFileStat();['kpis','tbody','insight'].forEach(id=>document.getElementById(id).innerHTML='');document.getElementById('charts').style.display='none';document.getElementById('tablePanel').style.display='none';document.getElementById('insightPanel').style.display='none';};
+</script>
+</body>
+</html>
